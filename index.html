@@ -87,8 +87,9 @@
 <body>
 
 <!-- Ikona temperature -->
+<!-- Ikona raspona -->
 <div class="leaflet-control-temperature" id="tempIcon">
-  <i class="fas fa-thermometer-half"></i>
+  <i class="fas fa-arrows-alt-h"></i> <!-- nova ikona -->
 </div>
 
 <!-- Slider -->
@@ -167,8 +168,10 @@ function updateUI() {
 
 function startDrag(thumb, type) {
   function move(e) {
+    e.preventDefault(); // sprječava scroll na mobilnom
     const rect = slider.getBoundingClientRect();
-    let x = e.clientX - rect.left;
+    let clientX = e.clientX !== undefined ? e.clientX : e.touches[0].clientX;
+    let x = clientX - rect.left;
     x = Math.max(0, Math.min(rect.width, x));
     let value = Math.round((x / rect.width) * maxRange);
 
@@ -181,14 +184,23 @@ function startDrag(thumb, type) {
   function stop() {
     document.removeEventListener("mousemove", move);
     document.removeEventListener("mouseup", stop);
+    document.removeEventListener("touchmove", move);
+    document.removeEventListener("touchend", stop);
   }
 
   document.addEventListener("mousemove", move);
   document.addEventListener("mouseup", stop);
+  document.addEventListener("touchmove", move, { passive: false });
+  document.addEventListener("touchend", stop);
 }
 
 thumbMin.addEventListener("mousedown", () => startDrag(thumbMin, "min"));
 thumbMax.addEventListener("mousedown", () => startDrag(thumbMax, "max"));
+
+// Touch podrška
+thumbMin.addEventListener("touchstart", () => startDrag(thumbMin, "min"));
+thumbMax.addEventListener("touchstart", () => startDrag(thumbMax, "max"));
+
 
 updateUI();
 </script>
