@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<title>Temperaturni raspon</title>
+<style>
+  body {
+    font-family: PT Sans, sans-serif;
+    padding: 40px;
+  }
+
+  /* Ikona temperature */
+  .leaflet-control-temperature {
+    background-color: #fff !important;
+    border-radius: 4px !important;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #333;
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 1000;
+  }
+
+  /* Slider */
+  .slider-wrapper {
+    display: none; /* skriven na početku */
+    position: fixed;
+    top: 23.5px;
+    left: 68px; /* 38px širina ikone + 10px razmak + 20px od ivice */
+    align-items: center;
+    gap: 20px;
+    width: 360px;
+    z-index: 1000;
+  }
+
+  .vrijednost {
+    width: 40px;
+    text-align: center;
+    font-size: 16px;
+  }
+
+  .slider-box {
+    flex: 1;
+    position: relative;
+    height: 30px;
+  }
+
+  .track {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 6px;
+    width: 100%;
+    background: #ddd;
+    border-radius: 3px;
+  }
+
+  .range {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 6px;
+    border-radius: 3px;
+  }
+
+  .thumb {
+    width: 14px;
+    height: 14px;
+    background: #000;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+  }
+
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+</head>
+<body>
+
+<!-- Ikona temperature -->
+<div class="leaflet-control-temperature" id="tempIcon">
+  <i class="fas fa-thermometer-half"></i>
+</div>
+
+<!-- Slider -->
+<div class="slider-wrapper" id="sliderWrapper">
+  <div class="vrijednost" id="valMinSide">0°C</div>
+
+  <div class="slider-box" id="slider">
+    <div class="track"></div>
+    <div class="range" id="range"></div>
+    <div class="thumb" id="thumbMin"></div>
+    <div class="thumb" id="thumbMax"></div>
+  </div>
+
+  <div class="vrijednost" id="valMaxSide">50°C</div>
+</div>
+
+<script>
+const sliderWrapper = document.getElementById("sliderWrapper");
+const tempIcon = document.getElementById("tempIcon");
+
+// Toggle prikaza slajdera i boje ikone
+tempIcon.addEventListener("click", () => {
+  const icon = tempIcon.querySelector("i");
+  if (sliderWrapper.style.display === "none" || sliderWrapper.style.display === "") {
+    sliderWrapper.style.display = "flex";
+    icon.style.color = "red";
+  } else {
+    sliderWrapper.style.display = "none";
+    icon.style.color = "#333";
+  }
+});
+
+// Slider logika
+const slider = document.getElementById("slider");
+const range = document.getElementById("range");
+const thumbMin = document.getElementById("thumbMin");
+const thumbMax = document.getElementById("thumbMax");
+const valMinSide = document.getElementById("valMinSide");
+const valMaxSide = document.getElementById("valMaxSide");
+
+let minVal = 0;
+let maxVal = 50;
+let maxRange = 50;
+
+const colorStops = [
+  { value: 0, color: "#2c7bb6" },
+  { value: 10, color: "#abd9e9" },
+  { value: 20, color: "#ffffbf" },
+  { value: 30, color: "#fdae61" },
+  { value: 40, color: "#d7191c" },
+  { value: 50, color: "#890000" }
+];
+
+function updateUI() {
+  const percentMin = (minVal / maxRange) * 100;
+  const percentMax = (maxVal / maxRange) * 100;
+
+  thumbMin.style.left = percentMin + "%";
+  thumbMax.style.left = percentMax + "%";
+
+  range.style.left = percentMin + "%";
+  range.style.width = (percentMax - percentMin) + "%";
+
+  const percent = (val) => ((val - minVal) / (maxVal - minVal)) * 100;
+  const stops = colorStops
+    .filter(c => c.value >= minVal && c.value <= maxVal)
+    .map(c => `${c.color} ${percent(c.value)}%`);
+  
+  range.style.background = stops.length > 0
+    ? `linear-gradient(to right, ${stops.join(", ")})`
+    : "#4CAF50";
+
+  valMinSide.textContent = minVal + "°C";
+  valMaxSide.textContent = maxVal + "°C";
+}
+
+function startDrag(thumb, type) {
+  function move(e) {
+    const rect = slider.getBoundingClientRect();
+    let x = e.clientX - rect.left;
+    x = Math.max(0, Math.min(rect.width, x));
+    let value = Math.round((x / rect.width) * maxRange);
+
+    if (type === "min") minVal = Math.min(value, maxVal);
+    else maxVal = Math.max(value, minVal);
+
+    updateUI();
+  }
+
+  function stop() {
+    document.removeEventListener("mousemove", move);
+    document.removeEventListener("mouseup", stop);
+  }
+
+  document.addEventListener("mousemove", move);
+  document.addEventListener("mouseup", stop);
+}
+
+thumbMin.addEventListener("mousedown", () => startDrag(thumbMin, "min"));
+thumbMax.addEventListener("mousedown", () => startDrag(thumbMax, "max"));
+
+updateUI();
+</script>
+
+</body>
+</html>
